@@ -1,0 +1,205 @@
+/* ===== RESET & BASE ===== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f8f9fa;
+  overflow-x: hidden;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* ===== NAVBAR ===== */
+.navbar {
+  transition: all 0.3s ease;
+  padding: 12px 0;
+}
+.navbar-brand {
+  font-size: 1.5rem;
+  letter-spacing: -0.5px;
+}
+.navbar .nav-link {
+  font-weight: 500;
+  padding: 8px 16px !important;
+  border-radius: 30px;
+  transition: all 0.2s ease;
+}
+.navbar .nav-link:hover {
+  background-color: rgba(13, 110, 253, 0.1);
+}
+.navbar .nav-link.active {
+  background-color: #0d6efd;
+  color: white !important;
+}
+
+/* ===== HERO SLIDER ===== */
+.hero-slide {
+  position: relative;
+  height: 100vh;
+  min-height: 500px;
+  background-size: cover;
+  background-position: center;
+}
+.hero-slide::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.3) 100%);
+  z-index: 1;
+}
+.hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* Swiper Customization */
+.swiper-pagination-bullet {
+  background: #fff !important;
+  opacity: 0.8;
+  width: 12px;
+  height: 12px;
+}
+.swiper-pagination-bullet-active {
+  background: #0d6efd !important;
+  transform: scale(1.2);
+}
+
+/* ===== CARDS & COMPONENTS ===== */
+.card {
+  transition: all 0.3s ease;
+}
+.card-hover:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* ===== FILE UPLOAD AREA (Kwa Applications) ===== */
+.file-upload-area {
+  border: 2px dashed #dee2e6;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  background-color: #f8f9fa;
+  position: relative;
+}
+.file-upload-area:hover {
+  border-color: #0d6efd;
+  background-color: #e9ecef;
+}
+.file-upload-area.dragover {
+  border-color: #0d6efd;
+  background-color: rgba(13, 110, 253, 0.05);
+  transform: scale(1.02);
+}
+
+/* ===== STATISTICS COUNTER ===== */
+.stat-number {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+}
+.stat-label {
+  font-size: 1.1rem;
+  opacity: 0.9;
+}
+
+/* ===== MODAL OVERRIDE ===== */
+.modal-content {
+  border-radius: 16px !important;
+  border: none !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+.modal-header {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 1.5rem 1.5rem 0.5rem 1.5rem;
+}
+.modal-body {
+  padding: 1.5rem;
+}
+.modal-footer {
+  border-top: 1px solid #f0f0f0;
+  padding: 1rem 1.5rem;
+}
+
+/* ===== BADGE & TAGS ===== */
+.badge {
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+.skill-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  margin: 2px 4px 2px 0;
+  background-color: #e9ecef;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  color: #495057;
+}
+.skill-tag:hover {
+  background-color: #0d6efd;
+  color: white;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .stat-number {
+    font-size: 2rem;
+  }
+  .hero-slide {
+    min-height: 400px;
+  }
+  .navbar-brand {
+    font-size: 1.2rem;
+  }
+  .file-upload-area {
+    padding: 20px !important;
+  }
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+::-webkit-scrollbar-thumb {
+  background: #0d6efd;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #0b5ed7;
+}
+
+/* ===== UTILITY CLASSES ===== */
+.text-primary-gradient {
+  background: linear-gradient(90deg, #0d6efd, #0dcaf0);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.bg-gradient-blue {
+  background: linear-gradient(135deg, #0d6efd 0%, #0dcaf0 100%);
+}
+.bg-gradient-dark {
+  background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+}
+.shadow-hover:hover {
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
+}
+.rounded-4 {
+  border-radius: 16px !important;
+}
+.rounded-5 {
+  border-radius: 24px !important;
+}
