@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import * as apiClient from "../api/firebaseClient";
+import apiClient from "../api/apiClient";
 
 function ViewProfile() {
   const [user, setUser] = useState(null);

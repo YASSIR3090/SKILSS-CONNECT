@@ -22,15 +22,25 @@ function AdminLogin() {
     }
 
     try {
-      const result = await apiClient.loginAdmin(email, password);
+      // Firebase Authentication - login with email and password
+      const result = await apiClient.loginProfessional(email, password);
       
       if (result.success) {
-        localStorage.setItem('adminAuthenticated', 'true');
-        localStorage.setItem('adminUser', JSON.stringify(result.admin));
-        localStorage.setItem('adminEmail', email);
+        // Check if user has admin role (you can set this in Firebase)
+        // For now, we'll check if email is admin email
+        const adminEmails = ['admin@skillsconnect.co.tz', 'yassirmiraji@gmail.com'];
+        const userEmail = result.user?.email || email;
         
-        setIsLoading(false);
-        navigate('/admin');
+        if (adminEmails.includes(userEmail)) {
+          localStorage.setItem('adminAuthenticated', 'true');
+          localStorage.setItem('adminUser', JSON.stringify(result.user));
+          localStorage.setItem('adminEmail', email);
+          setIsLoading(false);
+          navigate('/admin');
+        } else {
+          setError("You do not have admin privileges");
+          setIsLoading(false);
+        }
       } else {
         setError(result.message || "Invalid admin credentials");
         setIsLoading(false);
@@ -54,7 +64,7 @@ function AdminLogin() {
               <p className="text-muted">Skills-Connect Management Panel</p>
               <div className="mt-2">
                 <span className="badge bg-info text-dark rounded-pill px-3 py-2">
-                  <i className="fas fa-key me-1"></i> Default: admin@skillsconnect.co.tz / admin123
+                  <i className="fas fa-key me-1"></i> Admin: admin@skillsconnect.co.tz
                 </span>
               </div>
             </div>
@@ -110,11 +120,6 @@ function AdminLogin() {
                         <i className={`fas fa-${showPassword ? "eye-slash" : "eye"}`}></i>
                       </button>
                     </div>
-                    <div className="mt-2">
-                      <small className="text-muted">
-                        <i className="fas fa-info-circle me-1"></i> Default password: <strong>admin123</strong>
-                      </small>
-                    </div>
                   </div>
 
                   <button
@@ -137,9 +142,6 @@ function AdminLogin() {
                     </Link>
                     <Link to="/login" className="text-primary text-decoration-none fw-bold">
                       <i className="fas fa-user me-1"></i> User Login
-                    </Link>
-                    <Link to="/admin-register" className="text-primary text-decoration-none fw-bold">
-                      <i className="fas fa-user-plus me-1"></i> Register Admin
                     </Link>
                   </div>
                 </div>

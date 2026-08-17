@@ -29,8 +29,11 @@ function Management() {
       const usersData = await apiClient.getProfessionals();
       setUsers(usersData);
       
-      const statsData = await apiClient.getAdminStats();
-      setStats(statsData);
+      // Firebase doesn't have getAdminStats, calculate manually
+      const total = usersData.length;
+      const verified = usersData.filter(u => u.verified).length;
+      const incomplete = usersData.filter(u => !u.full_name || !u.email || !u.phone_number || !u.region || !u.field_of_study || !u.education_level || !u.profile_photo || !u.cv || !u.birth_certificate).length;
+      setStats({ total_users: total, verified_users: verified, incomplete_users: incomplete });
       
     } catch (error) {
       console.error('Error loading data:', error);
@@ -43,7 +46,7 @@ function Management() {
     if (!window.confirm('Are you sure you want to delete this user?')) return;
     
     try {
-      await apiClient.adminDeleteUser(userId);
+      await apiClient.deleteProfessional(userId);
       await loadData();
       if (selectedUser?.id === userId) {
         setSelectedUser(null);

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import * as apiClient from "../api/firebaseClient";
+import apiClient from "../api/apiClient";
 
 function Account() {
   const [userData, setUserData] = useState(null);

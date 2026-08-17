@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { Link, useNavigate } from "react-router-dom";
-import * as apiClient from "../api/firebaseClient";
+import apiClient from "../api/apiClient";
 
 function Register() {
   const [formData, setFormData] = useState({
