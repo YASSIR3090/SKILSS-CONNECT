@@ -1,174 +1,274 @@
 // API Client - Kuunganisha Frontend na Backend
-const API_BASE_URL = 'http://localhost:8000/api';
+const API_BASE_URL = 'http://127.0.0.1:8000/api';
 
 export const apiClient = {
   // ============ PROFESSIONALS ============
   
-  // Get all professionals
   getProfessionals: async () => {
-    const response = await fetch(`${API_BASE_URL}/professionals/`);
-    if (!response.ok) throw new Error('Failed to fetch professionals');
-    return response.json();
+    try {
+      const response = await fetch(`${API_BASE_URL}/professionals/`);
+      if (!response.ok) throw new Error('Failed to fetch professionals');
+      return await response.json();
+    } catch (error) {
+      console.error('❌ Error fetching professionals:', error);
+      throw error;
+    }
   },
 
-  // Get single professional
   getProfessional: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/professionals/${id}/`);
-    if (!response.ok) throw new Error('Professional not found');
-    return response.json();
+    try {
+      const response = await fetch(`${API_BASE_URL}/professionals/${id}/`);
+      if (!response.ok) throw new Error('Professional not found');
+      return await response.json();
+    } catch (error) {
+      console.error(`❌ Error fetching professional ${id}:`, error);
+      throw error;
+    }
   },
 
-  // Create professional (Register) - Imeongezwa error handling
   createProfessional: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/professionals/register/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    
-    const result = await response.json();
-    
-    if (!response.ok) {
-      // Inarudisha validation errors za Django moja kwa moja
-      throw result;
+    try {
+      const response = await fetch(`${API_BASE_URL}/professionals/register/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      
+      const result = await response.json();
+      
+      if (!response.ok) {
+        throw result;
+      }
+      
+      return result;
+    } catch (error) {
+      console.error('❌ Error creating professional:', error);
+      throw error;
     }
-    
-    return result;
   },
 
-  // Professional Login
   loginProfessional: async (email, password) => {
-    const response = await fetch(`${API_BASE_URL}/professionals/login/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Login failed');
+    try {
+      const response = await fetch(`${API_BASE_URL}/professionals/login/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      
+      const result = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(result.error || 'Login failed');
+      }
+      
+      return result;
+    } catch (error) {
+      console.error('❌ Error logging in:', error);
+      throw error;
     }
-    return response.json();
   },
 
-  // Update professional
+  // ============ UPDATE PROFESSIONAL - IMEBORESHA ============
   updateProfessional: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/professionals/${id}/`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Update failed');
+    try {
+      console.log(`📤 Updating professional ${id}...`);
+      console.log('📤 Data:', data);
+      
+      const response = await fetch(`${API_BASE_URL}/professionals/${id}/`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      
+      console.log('📥 Response status:', response.status);
+      console.log('📥 Response ok:', response.ok);
+      
+      // ============ SOMA TEXT KWANZA ============
+      const text = await response.text();
+      console.log('📥 Response text (first 200 chars):', text.substring(0, 200));
+      
+      if (!response.ok) {
+        // Jaribu kuparse kama JSON
+        try {
+          const error = JSON.parse(text);
+          throw new Error(error.error || error.detail || 'Update failed');
+        } catch (e) {
+          // Kama sio JSON, toa error ya server
+          throw new Error(`Server error ${response.status}: ${text.substring(0, 100)}`);
+        }
+      }
+      
+      // Parse JSON
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('Invalid JSON response from server');
+      }
+      
+    } catch (error) {
+      console.error(`❌ Error updating professional ${id}:`, error);
+      throw error;
     }
-    return response.json();
   },
 
-  // Delete professional
   deleteProfessional: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/professionals/${id}/`, {
-      method: 'DELETE'
-    });
-    if (!response.ok) throw new Error('Delete failed');
-    return response.json();
+    try {
+      const response = await fetch(`${API_BASE_URL}/professionals/${id}/`, {
+        method: 'DELETE'
+      });
+      
+      if (!response.ok) throw new Error('Delete failed');
+      return await response.json();
+    } catch (error) {
+      console.error(`❌ Error deleting professional ${id}:`, error);
+      throw error;
+    }
   },
 
-  // Search professionals
   searchProfessionals: async (params) => {
-    const query = new URLSearchParams(params).toString();
-    const response = await fetch(`${API_BASE_URL}/professionals/search/?${query}`);
-    if (!response.ok) throw new Error('Search failed');
-    return response.json();
+    try {
+      const query = new URLSearchParams(params).toString();
+      const response = await fetch(`${API_BASE_URL}/professionals/search/?${query}`);
+      
+      if (!response.ok) throw new Error('Search failed');
+      return await response.json();
+    } catch (error) {
+      console.error('❌ Error searching professionals:', error);
+      throw error;
+    }
   },
 
   // ============ ADMINS ============
   
-  // Admin Login
   loginAdmin: async (email, password) => {
-    const response = await fetch(`${API_BASE_URL}/admins/login/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Admin login failed');
+    try {
+      const response = await fetch(`${API_BASE_URL}/admins/login/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Admin login failed');
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('❌ Error logging in as admin:', error);
+      throw error;
     }
-    return response.json();
   },
 
-  // Get all admins
   getAdmins: async () => {
-    const response = await fetch(`${API_BASE_URL}/admins/`);
-    if (!response.ok) throw new Error('Failed to fetch admins');
-    return response.json();
-  },
-
-  // Create admin
-  createAdmin: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/admins/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Admin creation failed');
+    try {
+      const response = await fetch(`${API_BASE_URL}/admins/`);
+      if (!response.ok) throw new Error('Failed to fetch admins');
+      return await response.json();
+    } catch (error) {
+      console.error('❌ Error fetching admins:', error);
+      throw error;
     }
-    return response.json();
   },
 
-  // Get incomplete users (admin only)
+  createAdmin: async (data) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/admins/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Admin creation failed');
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('❌ Error creating admin:', error);
+      throw error;
+    }
+  },
+
   getIncompleteUsers: async () => {
-    const response = await fetch(`${API_BASE_URL}/admins/incomplete/`);
-    if (!response.ok) throw new Error('Failed to fetch incomplete users');
-    return response.json();
+    try {
+      const response = await fetch(`${API_BASE_URL}/admins/incomplete/`);
+      if (!response.ok) throw new Error('Failed to fetch incomplete users');
+      return await response.json();
+    } catch (error) {
+      console.error('❌ Error fetching incomplete users:', error);
+      throw error;
+    }
   },
 
-  // Get admin stats
   getAdminStats: async () => {
-    const response = await fetch(`${API_BASE_URL}/admins/stats/`);
-    if (!response.ok) throw new Error('Failed to fetch stats');
-    return response.json();
+    try {
+      const response = await fetch(`${API_BASE_URL}/admins/stats/`);
+      if (!response.ok) throw new Error('Failed to fetch stats');
+      return await response.json();
+    } catch (error) {
+      console.error('❌ Error fetching admin stats:', error);
+      throw error;
+    }
   },
 
-  // Admin delete user
   adminDeleteUser: async (userId) => {
-    const response = await fetch(`${API_BASE_URL}/admins/users/${userId}/`, {
-      method: 'DELETE'
-    });
-    if (!response.ok) throw new Error('Delete failed');
-    return response.json();
+    try {
+      const response = await fetch(`${API_BASE_URL}/admins/users/${userId}/`, {
+        method: 'DELETE'
+      });
+      
+      if (!response.ok) throw new Error('Delete failed');
+      return await response.json();
+    } catch (error) {
+      console.error(`❌ Error deleting user ${userId}:`, error);
+      throw error;
+    }
   },
 
   // ============ JOB APPLICATIONS ============
   
-  // Get all applications
   getApplications: async () => {
-    const response = await fetch(`${API_BASE_URL}/applications/`);
-    if (!response.ok) throw new Error('Failed to fetch applications');
-    return response.json();
-  },
-
-  // Create application
-  createApplication: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/applications/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Application creation failed');
+    try {
+      const response = await fetch(`${API_BASE_URL}/applications/`);
+      if (!response.ok) throw new Error('Failed to fetch applications');
+      return await response.json();
+    } catch (error) {
+      console.error('❌ Error fetching applications:', error);
+      throw error;
     }
-    return response.json();
   },
 
-  // Get professional applications
+  createApplication: async (data) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/applications/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Application creation failed');
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('❌ Error creating application:', error);
+      throw error;
+    }
+  },
+
   getProfessionalApplications: async (professionalId) => {
-    const response = await fetch(`${API_BASE_URL}/applications/professional/${professionalId}/`);
-    if (!response.ok) throw new Error('Failed to fetch applications');
-    return response.json();
+    try {
+      const response = await fetch(`${API_BASE_URL}/applications/professional/${professionalId}/`);
+      if (!response.ok) throw new Error('Failed to fetch applications');
+      return await response.json();
+    } catch (error) {
+      console.error(`❌ Error fetching applications for professional ${professionalId}:`, error);
+      throw error;
+    }
   }
 };
 

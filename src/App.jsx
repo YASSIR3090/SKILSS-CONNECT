@@ -11,6 +11,7 @@ import Management from './admin/Management.jsx';
 import HomePage from './HomePage.jsx';
 import ViewProfile from './Pages/ViewProfile.jsx';
 import Account from './Pages/Account.jsx';
+import EditProfile from './Pages/EditProfile.jsx';  // ← ADD THIS
 
 const API_BASE_URL = 'http://localhost:8000/api';
 
@@ -19,7 +20,6 @@ const ProtectedRoute = ({ children }) => {
   const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
   const currentUser = localStorage.getItem('currentUser');
   
-  // Kama mtumiaji hajaingia au hana data, mpeleke login
   if (!isAuthenticated || !currentUser) {
     return <Navigate to="/login" replace />;
   }
@@ -49,12 +49,20 @@ function App() {
         <Route path="/admin-login" element={<AdminLogin />} />
         <Route path="/admin-register" element={<AdminRegister />} />
         
-        {/* PROTECTED ROUTES - Zinalindwa na ProtectedRoute */}
+        {/* PROTECTED ROUTES */}
         <Route 
           path="/account" 
           element={
             <ProtectedRoute>
               <Account />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/edit-profile" 
+          element={
+            <ProtectedRoute>
+              <EditProfile />
             </ProtectedRoute>
           } 
         />

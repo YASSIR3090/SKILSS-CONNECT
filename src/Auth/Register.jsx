@@ -137,11 +137,12 @@ function Register() {
     }
 
     try {
-      // Prepare data for Firebase
+      // Prepare data for API
       const userData = {
         full_name: formData.full_name,
         email: formData.email,
         password: formData.password,
+        confirmPassword: formData.confirmPassword,
         phone_number: formData.phone_number,
         age: parseInt(formData.age) || 0,
         gender: formData.gender,
@@ -160,15 +161,15 @@ function Register() {
         birth_certificate: fileData.birthCertificate || null
       };
 
-      console.log("📤 Sending data to Firebase:", userData);
+      console.log("📤 Sending data to API:", userData);
 
-      // 🔥 FIREBASE: Use registerProfessional (not createProfessional)
-      const result = await apiClient.registerProfessional(userData);
+      // ====== TUMIA createProfessional (SIYO registerProfessional) ======
+      const result = await apiClient.createProfessional(userData);
       
       console.log("✅ Registration successful:", result);
       
       // Store ONLY session data
-      const { cv, transcript, certificates, birth_certificate, ...safeUserData } = result.user || result;
+      const { cv, transcript, certificates, birth_certificate, ...safeUserData } = result;
       localStorage.setItem('currentUser', JSON.stringify(safeUserData));
       
       setIsLoading(false);

@@ -21,6 +21,7 @@ function ViewProfile() {
     setIsLoading(true);
     try {
       const foundUser = await apiClient.getProfessional(userId);
+      console.log("📝 Loaded user profile:", foundUser);
       setUser(foundUser);
     } catch (error) {
       console.error('Error loading user:', error);
@@ -39,6 +40,12 @@ function ViewProfile() {
 
   const closePdfViewer = () => {
     setSelectedPdf(null);
+  };
+
+  // ============ HANDLE "MY ACCOUNT" BUTTON CLICK ============
+  const handleMyAccountClick = (e) => {
+    e.preventDefault();
+    navigate("/login");
   };
 
   if (isLoading) {
@@ -62,6 +69,7 @@ function ViewProfile() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#f4f6f9" }}>
+      {/* ============ NAVBAR - IMEBORESHA KAMA DASHBOARD ============ */}
       <nav className="navbar navbar-expand-lg bg-white shadow-sm sticky-top">
         <div className="container">
           <Link className="navbar-brand fw-bold text-primary" to="/">
@@ -81,40 +89,16 @@ function ViewProfile() {
                 <Link className="nav-link fw-semibold" to="/dashboard">Find Pros</Link>
               </li>
               
-              {currentUser ? (
-                <li className="nav-item dropdown">
-                  <button 
-                    className="btn btn-light btn-sm rounded-circle dropdown-toggle" 
-                    type="button" 
-                    data-bs-toggle="dropdown" 
-                    style={{ width: "40px", height: "40px", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
-                  >
-                    {currentUser.profile_photo ? (
-                      <img src={currentUser.profile_photo} alt="User" className="rounded-circle" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                    ) : (
-                      <i className="fas fa-user text-primary"></i>
-                    )}
-                  </button>
-                  <ul className="dropdown-menu dropdown-menu-end">
-                    <li><span className="dropdown-item-text fw-bold">{currentUser.full_name}</span></li>
-                    <li><hr className="dropdown-divider" /></li>
-                    <li><Link to="/dashboard" className="dropdown-item"><i className="fas fa-users me-2"></i>Find Professionals</Link></li>
-                    <li><hr className="dropdown-divider" /></li>
-                    <li><Link to="/account" className="dropdown-item"><i className="fas fa-user me-2"></i>My Account</Link></li>
-                    <li><button onClick={() => {
-                      localStorage.removeItem("isAuthenticated");
-                      localStorage.removeItem("currentUser");
-                      localStorage.removeItem("userEmail");
-                      window.location.href = "/login";
-                    }} className="dropdown-item text-danger"><i className="fas fa-sign-out-alt me-2"></i>Logout</button></li>
-                  </ul>
-                </li>
-              ) : (
-                <li className="nav-item d-flex gap-2">
-                  <Link to="/login" className="btn btn-outline-primary btn-sm rounded-pill px-3">Login</Link>
-                  <Link to="/register" className="btn btn-primary btn-sm rounded-pill px-3">Register</Link>
-                </li>
-              )}
+              {/* ===== "MY ACCOUNT" BUTTON - KAMA DASHBOARD ===== */}
+              <li className="nav-item">
+                <button
+                  onClick={handleMyAccountClick}
+                  className="btn btn-outline-primary btn-sm rounded-pill px-3"
+                >
+                  <i className="fas fa-user me-1"></i> My Account
+                </button>
+              </li>
+              {/* HAKUNA DROPDOWN YA PICHA HAPA */}
             </ul>
           </div>
         </div>
@@ -122,6 +106,7 @@ function ViewProfile() {
 
       <div className="container py-4">
         <div className="row g-4">
+          {/* ============ PROFILE CARD ============ */}
           <div className="col-lg-4">
             <motion.div
               initial={{ opacity: 0, x: -20 }}
@@ -133,7 +118,16 @@ function ViewProfile() {
                   src={user.profile_photo || "https://i.pravatar.cc/150"} 
                   className="rounded-circle shadow" 
                   alt="Profile" 
-                  style={{ width: "140px", height: "140px", objectFit: "cover" }} 
+                  style={{ 
+                    width: "140px", 
+                    height: "140px", 
+                    objectFit: "cover",
+                    borderRadius: "50%"
+                  }}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = "https://i.pravatar.cc/150";
+                  }}
                 />
                 {user.verified && (
                   <span className="position-absolute bottom-0 end-0 bg-success text-white rounded-circle p-2 border border-white">
@@ -155,6 +149,7 @@ function ViewProfile() {
             </motion.div>
           </div>
 
+          {/* ============ PROFILE DETAILS ============ */}
           <div className="col-lg-8">
             <motion.div
               initial={{ opacity: 0, x: 20 }}
@@ -236,6 +231,8 @@ function ViewProfile() {
               </div>
 
               <hr />
+              
+              {/* ============ DOCUMENTS SECTION ============ */}
               <h5 className="fw-bold mb-3">
                 <i className="fas fa-file-alt text-primary me-2"></i>Uploaded Documents
               </h5>
@@ -304,6 +301,7 @@ function ViewProfile() {
         </div>
       </div>
 
+      {/* ============ PDF VIEWER MODAL ============ */}
       {selectedPdf && (
         <div 
           className="modal fade show" 

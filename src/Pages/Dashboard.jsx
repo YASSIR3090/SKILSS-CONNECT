@@ -34,43 +34,126 @@ function Dashboard({ apiBaseUrl }) {
     loadUsers();
   }, []);
 
+  // ============ LOAD USERS FROM API ============
   const loadUsers = async () => {
     setIsLoading(true);
     try {
       const usersData = await apiClient.getProfessionals();
-      setAllUsers(usersData);
-      setFilteredUsers(usersData);
+      console.log("✅ All users from API:", usersData.length);
+      
+      // ============ ONDOA DATA ZA PDF KUTOKA KWA WATUMIAJI ============
+      // Hifadhi profile_photo lakini ondoa PDF files kubwa
+      const cleanUsers = usersData.map(user => {
+        // Nakili user bila PDF files
+        const { 
+          cv, 
+          transcript, 
+          certificates, 
+          birth_certificate,
+          // Tunaweka profile_photo kwenye object mpya
+          ...cleanUser 
+        } = user;
+        
+        // ============ HIFADHI PROFILE_PHOTO ============
+        // Ikiwa profile_photo ipo, ihifadhi (hata kama ni base64)
+        // Lakini ikiwa ni kubwa sana (> 500KB), tumia default
+        let photo = user.profile_photo || null;
+        
+        // Ikiwa picha ni kubwa sana (zaidi ya 500KB), isihifadhi kwenye localStorage
+        // Lakini itaonekana kwenye UI kwa sababu inatoka kwenye API
+        if (photo && photo.length > 500000) {
+          console.log(`⚠️ Photo too large for user ${user.id}, using default`);
+          photo = null;
+        }
+        
+        return {
+          ...cleanUser,
+          profile_photo: photo
+        };
+      });
+      
+      console.log("✅ Clean users (without PDFs):", cleanUsers.length);
+      
+      // ============ HAKUNA FILTER - ONYESHA WOTE ============
+      const sortedUsers = cleanUsers.sort((a, b) => {
+        const dateA = new Date(a.registration_date || 0);
+        const dateB = new Date(b.registration_date || 0);
+        return dateB - dateA; // Wapya kwanza
+      });
+      
+      setAllUsers(sortedUsers);
+      setFilteredUsers(sortedUsers);
+      
+      // ============ HIFADHI KWENYE localStorage ============
+      try {
+        const dataString = JSON.stringify(sortedUsers);
+        const sizeInMB = dataString.length / 1024 / 1024;
+        console.log(`📦 Data size: ${sizeInMB.toFixed(2)} MB`);
+        
+        if (sizeInMB < 4) {
+          localStorage.setItem("allUsersData", dataString);
+          console.log("✅ Data saved to localStorage");
+        } else {
+          console.warn("⚠️ Data too large, saving without photos");
+          // Hifadhi bila picha
+          const usersWithoutPhotos = sortedUsers.map(u => {
+            const { profile_photo, ...rest } = u;
+            return rest;
+          });
+          localStorage.setItem("allUsersData", JSON.stringify(usersWithoutPhotos));
+        }
+      } catch (storageError) {
+        console.warn("⚠️ Could not save to localStorage:", storageError.message);
+      }
+      
     } catch (error) {
-      console.error('Error loading users:', error);
-      setAllUsers([]);
-      setFilteredUsers([]);
+      console.error('❌ Error loading users:', error);
+      try {
+        const cachedUsers = JSON.parse(localStorage.getItem("allUsersData") || "[]");
+        if (cachedUsers.length > 0) {
+          setAllUsers(cachedUsers);
+          setFilteredUsers(cachedUsers);
+        }
+      } catch (e) {
+        setAllUsers([]);
+        setFilteredUsers([]);
+      }
     }
     setIsLoading(false);
   };
 
+  // ============ FILTERING ============
   useEffect(() => {
     let filtered = allUsers;
+    
     if (searchTerm) {
+      const searchLower = searchTerm.toLowerCase().trim();
       filtered = filtered.filter(user =>
-        user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.field_of_study?.toLowerCase().includes(searchTerm.toLowerCase())
+        user.full_name?.toLowerCase().includes(searchLower) ||
+        user.field_of_study?.toLowerCase().includes(searchLower) ||
+        user.region?.toLowerCase().includes(searchLower) ||
+        user.area?.toLowerCase().includes(searchLower)
       );
     }
+    
     if (filterSkills) {
       filtered = filtered.filter(user =>
         user.field_of_study?.toLowerCase().includes(filterSkills.toLowerCase())
       );
     }
+    
     if (filterRegion) {
       filtered = filtered.filter(user =>
         user.region?.toLowerCase().includes(filterRegion.toLowerCase())
       );
     }
+    
     if (filterEducation) {
       filtered = filtered.filter(user =>
         user.education_level?.toLowerCase().includes(filterEducation.toLowerCase())
       );
     }
+    
     setFilteredUsers(filtered);
   }, [searchTerm, filterSkills, filterRegion, filterEducation, allUsers]);
 
@@ -88,11 +171,13 @@ function Dashboard({ apiBaseUrl }) {
     return "secondary";
   };
 
-  // ============ HANDLE "MY ACCOUNT" BUTTON CLICK ============
   const handleMyAccountClick = (e) => {
     e.preventDefault();
-    // Kila mtumiaji anapobofya "My Account", anaelekezwa kwenye Login
     navigate("/login");
+  };
+
+  const handleRefresh = () => {
+    loadUsers();
   };
 
   if (isLoading) {
@@ -126,7 +211,6 @@ function Dashboard({ apiBaseUrl }) {
                 <Link className="nav-link active fw-bold" to="/dashboard">Find Pros</Link>
               </li>
               
-              {/* ===== "MY ACCOUNT" BUTTON - WITH VISIBLE COLOR ===== */}
               <li className="nav-item">
                 <button
                   onClick={handleMyAccountClick}
@@ -135,7 +219,6 @@ function Dashboard({ apiBaseUrl }) {
                   <i className="fas fa-user me-1"></i> My Account
                 </button>
               </li>
-              {/* HAKUNA KITUFE CHA LOGOUT HAPA */}
             </ul>
           </div>
         </div>
@@ -148,11 +231,21 @@ function Dashboard({ apiBaseUrl }) {
             <h2 className="fw-bold text-dark">
               <i className="fas fa-users text-primary me-2"></i>Find Professionals
             </h2>
-            <p className="text-muted">Browse skilled professionals across Tanzania</p>
+            <p className="text-muted">
+              Browse verified skilled professionals across Tanzania
+              {allUsers.length > 0 && (
+                <span className="ms-2 badge bg-success rounded-pill">{allUsers.length} active</span>
+              )}
+            </p>
           </div>
-          <button className="btn btn-outline-primary rounded-pill" onClick={() => setShowFilters(!showFilters)}>
-            <i className="fas fa-filter me-2"></i> {showFilters ? "Hide Filters" : "Show Filters"}
-          </button>
+          <div className="d-flex gap-2">
+            <button className="btn btn-outline-primary rounded-pill" onClick={handleRefresh}>
+              <i className="fas fa-sync me-1"></i> Refresh
+            </button>
+            <button className="btn btn-outline-primary rounded-pill" onClick={() => setShowFilters(!showFilters)}>
+              <i className="fas fa-filter me-2"></i> {showFilters ? "Hide Filters" : "Show Filters"}
+            </button>
+          </div>
         </div>
 
         <AnimatePresence>
@@ -166,8 +259,17 @@ function Dashboard({ apiBaseUrl }) {
               <div className="card shadow-sm border-0 rounded-4 p-4 bg-white">
                 <div className="row g-3">
                   <div className="col-md-4">
-                    <label className="form-label fw-semibold">Search</label>
-                    <input type="text" className="form-control" placeholder="Name or skill..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                    <label className="form-label fw-semibold">
+                      <i className="fas fa-search me-1"></i> Search
+                    </label>
+                    <input 
+                      type="text" 
+                      className="form-control" 
+                      placeholder="Search by name, skill, region or area..." 
+                      value={searchTerm} 
+                      onChange={(e) => setSearchTerm(e.target.value)} 
+                    />
+                    <small className="text-muted">Search works with: Name, Skill, Region, Area/District</small>
                   </div>
                   <div className="col-md-3">
                     <label className="form-label fw-semibold">Skill</label>
@@ -178,6 +280,9 @@ function Dashboard({ apiBaseUrl }) {
                       <option value="Healthcare">Healthcare</option>
                       <option value="ICT">ICT</option>
                       <option value="Education">Education</option>
+                      <option value="Plumber">Plumber</option>
+                      <option value="Carpenter">Carpenter</option>
+                      <option value="Web Designer">Web Designer</option>
                     </select>
                   </div>
                   <div className="col-md-3">
@@ -188,6 +293,12 @@ function Dashboard({ apiBaseUrl }) {
                       <option value="Arusha">Arusha</option>
                       <option value="Mwanza">Mwanza</option>
                       <option value="Zanzibar">Zanzibar</option>
+                      <option value="Dodoma">Dodoma</option>
+                      <option value="Mbeya">Mbeya</option>
+                      <option value="Morogoro">Morogoro</option>
+                      <option value="Tanga">Tanga</option>
+                      <option value="Kilimanjaro">Kilimanjaro</option>
+                      <option value="Pwani">Pwani</option>
                     </select>
                   </div>
                   <div className="col-md-2 d-flex align-items-end">
@@ -201,16 +312,25 @@ function Dashboard({ apiBaseUrl }) {
           )}
         </AnimatePresence>
 
-        <div className="mb-3">
-          <span className="text-muted">Showing {filteredUsers.length} professionals</span>
+        <div className="mb-3 d-flex justify-content-between align-items-center">
+          <span className="text-muted">
+            Showing {filteredUsers.length} active professionals
+            {searchTerm && ` (filtered by "${searchTerm}")`}
+          </span>
         </div>
 
         <div className="row g-4">
           {filteredUsers.length === 0 ? (
             <div className="col-12 text-center py-5">
-              <i className="fas fa-search text-muted fa-4x mb-3"></i>
-              <h4 className="text-muted">No professionals found</h4>
-              <p className="text-muted">Try adjusting your filters</p>
+              <i className="fas fa-user-plus text-muted fa-4x mb-3"></i>
+              <h4 className="text-muted">No active professionals found</h4>
+              <p className="text-muted">
+                {searchTerm ? (
+                  <>No results found for "<strong>{searchTerm}</strong>". Try adjusting your search or filters.</>
+                ) : (
+                  <Link to="/register" className="btn btn-primary rounded-pill">Register now</Link>
+                )}
+              </p>
             </div>
           ) : (
             filteredUsers.map((user, index) => (
@@ -225,7 +345,22 @@ function Dashboard({ apiBaseUrl }) {
                 <div className="card border-0 rounded-4 shadow-sm h-100 bg-white p-3">
                   <div className="d-flex align-items-start mb-3">
                     <div className="position-relative">
-                      <img src={user.profile_photo || "https://i.pravatar.cc/150"} className="rounded-circle shadow-sm" alt={user.full_name} style={{ width: "70px", height: "70px", objectFit: "cover" }} />
+                      {/* ============ PICHA YA PROFAILI - IMEBORESHA ============ */}
+                      <img 
+                        src={user.profile_photo || "https://i.pravatar.cc/150"} 
+                        className="rounded-circle shadow-sm" 
+                        alt={user.full_name} 
+                        style={{ 
+                          width: "70px", 
+                          height: "70px", 
+                          objectFit: "cover",
+                          borderRadius: "50%"
+                        }} 
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = "https://i.pravatar.cc/150";
+                        }}
+                      />
                       {user.verified && (
                         <span className="position-absolute bottom-0 end-0 bg-success text-white rounded-circle p-1" style={{ fontSize: "0.7rem" }}>
                           <i className="fas fa-check"></i>
@@ -233,17 +368,27 @@ function Dashboard({ apiBaseUrl }) {
                       )}
                     </div>
                     <div className="ms-3 flex-grow-1">
-                      <h5 className="fw-bold mb-0 text-dark">{user.full_name}</h5>
-                      <p className="text-muted small mb-1">{user.field_of_study}</p>
+                      <h5 className="fw-bold mb-0 text-dark">{user.full_name || "Unknown"}</h5>
+                      <p className="text-muted small mb-1">{user.field_of_study || "Professional"}</p>
                       <div className="d-flex align-items-center gap-2 flex-wrap">
-                        <span className="badge bg-light text-dark border"><i className="fas fa-map-marker-alt text-danger me-1"></i>{user.region}</span>
-                        <span className={`badge bg-${getEducationColor(user.education_level)}`}>{user.education_level?.split(" ")[0]}</span>
-                        {user.verified && <span className="badge bg-success"><i className="fas fa-star me-1"></i>{user.rating}</span>}
+                        <span className="badge bg-light text-dark border" title={`${user.region || "N/A"} • ${user.area || "N/A"}`}>
+                          <i className="fas fa-map-marker-alt text-danger me-1"></i>
+                          {user.region || "N/A"}
+                          {user.area && <span className="text-muted ms-1">• {user.area}</span>}
+                        </span>
+                        {user.education_level && (
+                          <span className={`badge bg-${getEducationColor(user.education_level)}`}>
+                            {user.education_level?.split(" ")[0] || "N/A"}
+                          </span>
+                        )}
+                        {user.verified && <span className="badge bg-success"><i className="fas fa-star me-1"></i>{user.rating || "5.0"}</span>}
                       </div>
                     </div>
                   </div>
                   <div className="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
-                    <div className="text-muted small"><i className="fas fa-briefcase me-1"></i>{user.experience_years} yrs</div>
+                    <div className="text-muted small">
+                      <i className="fas fa-briefcase me-1"></i>{user.experience_years || 0} yrs
+                    </div>
                     <Link to={`/view-profile/${user.id}`} className="btn btn-primary btn-sm rounded-pill px-4">
                       <i className="fas fa-eye me-1"></i> View Profile
                     </Link>
